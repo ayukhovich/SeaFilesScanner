@@ -8,7 +8,10 @@ __pycache__/
 *.pyd
 .venv/
 venv/
+webReact/frontend/node_modules/
+webReact/frontend/dist/
 .git/
+
 .idea/
 .vscode/
 downloads/
@@ -19,3 +22,6 @@ test_input/
 test_input_/
 test_output/
 *.cmd
+config.yaml
+.env.generated
+*.sh

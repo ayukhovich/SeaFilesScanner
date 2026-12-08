@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libreoffice-impress \
         fonts-dejavu-core \
         fonts-liberation \
+        poppler-utils \
         tzdata \
     && rm -rf /var/lib/apt/lists/*
 
@@ -24,6 +25,6 @@ COPY . .
 
 RUN touch /app/.env && mkdir -p /data/input /data/output /data/db /logs
 
-EXPOSE 8000
+EXPOSE 5000 8000 8001
 
 CMD ["python", "run_web_only.py"]

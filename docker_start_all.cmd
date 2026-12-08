@@ -2,13 +2,17 @@
 setlocal
 cd /d "%~dp0"
 
-call "%~dp0docker_stop_all.cmd"
-if errorlevel 1 exit /b 1
-
-if not exist ".env" (
-    echo File .env not found in %CD%
+docker info >nul 2>&1
+if errorlevel 1 (
+    echo Docker is not running or not available.
     exit /b 1
 )
+
+python config_tool.py env --output .env
+if errorlevel 1 exit /b 1
+
+echo Stopping previous stack...
+docker compose down --remove-orphans
 
 echo Building image...
 docker compose build

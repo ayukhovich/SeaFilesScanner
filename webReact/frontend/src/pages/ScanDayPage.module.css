@@ -1,0 +1,37 @@
+.runsList {
+  max-height: 55vh;
+  overflow: auto;
+}
+
+.runCard {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.colRun,
+.colEmail {
+  width: 5rem;
+}
+
+.colTime {
+  width: 6rem;
+}
+
+.colAction,
+.colStatus,
+.colVersions {
+  width: 7rem;
+}
+
+.tableToolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.search {
+  width: 260px;
+  max-width: 100%;
+  padding-left: 2rem;
+}

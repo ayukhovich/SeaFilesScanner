@@ -1,0 +1,11 @@
+.splitter { min-height: 520px; }
+
+.splitter :global(.p-splitterpanel) { min-width: 0; overflow: auto; }
+
+.filesPanel { min-width: 0; }
+
+.search { width: 260px; max-width: 100%; }
+
+.colEmail { width: 5rem; }
+
+.colVersions { width: 7rem; }

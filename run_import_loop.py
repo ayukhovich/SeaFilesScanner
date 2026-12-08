@@ -4,12 +4,13 @@ import time
 
 from log_setup import rotate_log, setup_logging
 from settings import settings
-from test_converter import run_test_conversion
+from core.services.importer import run_test_conversion
 
 logger = logging.getLogger(__name__)
 
 
 def main() -> None:
+    """Бесконечный цикл добавочного импорта с ротацией лога."""
     setup_logging("incremental")
     interval = max(1, settings.import_interval_minutes)
     logger.info("Старт добавочного импорта, интервал %s мин", interval)

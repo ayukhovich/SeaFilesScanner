@@ -2,13 +2,18 @@
 .env
 .env.*
 !.env.example
+.env.generated
 .seafile_token_cache
+# config.yaml — рабочий конфиг с реальными секретами, в репозиторий не попадает
+config.yaml
+config.local.yaml
 
 # ==================== SQLite (WAL) ====================
 bot.db
 bot.db-*
 *.db
 *.db-*
+*.db-journal
 *.sqlite
 *.sqlite3
 
@@ -41,22 +46,51 @@ dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.tox/
+.nox/
+.ipynb_checkpoints/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
+
+# ==================== Node.js / webReact ====================
+node_modules/
+.pnpm-store/
+.vite/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
 
 # ==================== IDE / редакторы ====================
 .idea/
 .vscode/
+.fleet/
+.history/
+*.iml
 *.swp
 *.swo
 *~
 
 # ==================== ОС ====================
 Thumbs.db
+ehthumbs.db
 Desktop.ini
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
 $RECYCLE.BIN/
+*.stackdump
 
-# ==================== Docker ====================
+# ==================== Docker / прочее локальное ====================
 *.pid
+*.bak
+*.orig
+*.rej
 /startOpencode.cmd

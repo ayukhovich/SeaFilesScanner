@@ -1,0 +1,37 @@
+x-rest: &rest
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: seafiles-bot:latest
+  init: true
+  env_file:
+    - .env
+  environment:
+    TZ: ${TZ:-Europe/Minsk}
+    INPUT_FOLDER: ${DOCKER_INPUT_CONTAINER:-/data/input}
+    DOWNLOAD_DIR: ${DOCKER_DOWNLOAD_CONTAINER:-/data/output}
+    DB_PATH: ${DOCKER_DB_CONTAINER:-/data/db}/bot.db
+    LOG_DIR: ${DOCKER_LOGS_CONTAINER:-/logs}
+    LIBREOFFICE_BIN: /usr/bin/libreoffice
+    REST_API_HOST: 0.0.0.0
+    REST_API_PORT: ${REST_API_PORT:-8001}
+    REST_API_URL: http://127.0.0.1:${REST_API_PORT:-8001}
+  volumes:
+    - "${DOCKER_INPUT_DIR:-./test_input}:${DOCKER_INPUT_CONTAINER:-/data/input}"
+    - "${DOCKER_DOWNLOAD_DIR:-./downloads}:${DOCKER_DOWNLOAD_CONTAINER:-/data/output}"
+    - "${DOCKER_DB_DIR:-./db}:${DOCKER_DB_CONTAINER:-/data/db}"
+    - "${DOCKER_LOGS_DIR:-./logs}:${DOCKER_LOGS_CONTAINER:-/logs}"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  rest-api:
+    <<: *rest
+    container_name: seafiles-rest
+    command: ["python", "run_rest.py"]
+    restart: unless-stopped
+    ports:
+      - "${REST_HOST_PORT:-8001}:${REST_API_PORT:-8001}"

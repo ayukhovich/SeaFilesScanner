@@ -1,0 +1,9 @@
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.notice {
+  max-width: 100%;
+}

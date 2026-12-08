@@ -1,0 +1,153 @@
+# Single settings file for native runs and Docker deployments.
+# Copy to config.yaml, fill secrets, then run:
+#   python config_tool.py check
+#   python config_tool.py env --output .env
+# config.yaml contains secrets and must not be committed or copied into images.
+
+seafile:
+  url: https://seafile.example.com
+  timeout: 15
+  # Use either token or username/password.
+  token: ""
+  username: user@example.com
+  password: your_password
+  token_cache_file: .seafile_token_cache
+
+telegram:
+  bot_token: "123456:ABC-DEF..."
+  morning_report_header: "1. New documents in Seafile:"
+  evening_report_header: "2. Changes in Seafile:"
+  periodic_report_header: "Periodic changes in Seafile:"
+
+paths:
+  input_folder: test_input
+  download_dir: downloads
+  db_path: bot.db
+  log_dir: logs
+  test_output_dir: test_output
+
+scan:
+  interval_minutes: 30
+  include_subdirs: true
+  skip_existing: true
+  # REST upload limit and worker HTTP timeout.
+  max_upload_mb: 128
+  upload_timeout_sec: 300
+
+conversion:
+  libreoffice_bin: C:\Program Files\LibreOffice\program\soffice.exe
+  timeout_sec: 120
+  allowed_extensions: [.pdf, .docx, .doc, .xlsx, .xls, .jpg, .jpeg, .png, .bmp, .gif, .tif, .tiff, .webp]
+  convert_extensions: [.docx, .doc, .xlsx, .xls, .jpg, .jpeg, .png, .bmp, .gif, .tif, .tiff, .webp]
+  source_extensions: [.docx, .doc, .xlsx, .xls, .jpg, .jpeg, .png, .bmp, .gif, .tif, .tiff, .webp]
+
+reports:
+  periodic_interval_minutes: 10
+  morning_hour: 9
+  morning_minute: 5
+  evening_hour: 18
+  evening_minute: 5
+  file_versions_limit: 5
+  max_table_rows: 50
+
+schedule:
+  weekday_enabled: true
+  weekday_start_hour: 8
+  weekday_end_hour: 22
+  weekend_enabled: false
+  weekend_start_hour: 10
+  weekend_end_hour: 21
+
+email:
+  enabled: false
+  smtp_host: smtp.gmail.com
+  smtp_port: 587
+  smtp_user: your@gmail.com
+  smtp_password: app_specific_password
+  from: your@gmail.com
+  to: recipient@example.com
+  subject_prefix: "[Seafile Bot]"
+  max_attachment_mb: 20
+  hourly_enabled: false
+  hourly_interval_hours: 1
+
+site:
+  url: http://localhost:8090
+
+logging:
+  level: INFO
+  max_files: 100
+
+rest:
+  # REST core binding (server machine).
+  host: 127.0.0.1
+  port: 8001
+  # Native clients and worker nodes use this URL.
+  # On a worker machine set it to http://SERVER_IP:8001.
+  url: http://127.0.0.1:8001
+  # Browser-facing URL for download/diff links (must be reachable from user's browser).
+  # If empty, falls back to url.
+  public_url: http://localhost:8001
+  host_port: 8001
+  token: replace_with_a_long_random_token
+  user: ""
+  password: ""
+  session_ttl_minutes: 480
+
+web:
+  enabled: true
+  host: 0.0.0.0
+  port: 8000
+  host_port: 8000
+  title: Seafile Bot - Web UI
+  base_url: http://localhost:8000
+  user: admin
+  password: changeme
+
+runtime:
+  enable_test_endpoints: false
+
+# Docker-only host paths, container paths and timezone.
+docker:
+  timezone: Europe/Minsk
+  input_dir: D:/data/input
+  download_dir: D:/data/output
+  db_dir: D:/data/db
+  logs_dir: D:/data/logs
+  container_input: /data/input
+  container_download: /data/output
+  container_db: /data/db
+  container_logs: /logs
+  container_scan_tmp: /tmp/scan-output
+
+# Separate Jira snapshot service (scanner -> jira_rest -> jira_web BFF).
+# Secrets are NOT stored here. HTTP Basic and Jira form login are separate:
+# JIRA_BASIC_USER_*/JIRA_BASIC_PASSWORD_* and JIRA_USERNAME/JIRA_PASSWORD.
+# JIRA_REST_TOKEN is the token for the local jira_rest service, not Jira.
+jira:
+  base_url: https://jira.bs-solutions.by/
+  issue_key: v4.3.3#617-r149616
+  rest_url: http://127.0.0.1:8101
+  timeout_sec: 30
+  verify_tls: true
+  login_url: /login.jsp
+  login_user_field: os_username
+  login_password_field: os_password
+  web_scraping: true
+  navigator_url: /secure/IssueNavigator.jspa
+  issue_url_template: ""
+  log_dir: logs/jira
+
+jira_rest:
+  host: 127.0.0.1
+  port: 8101
+  db_path: jira.db
+  pdf_dir: jira_pdfs
+  log_dir: logs/jira
+
+jira_web:
+  host: 0.0.0.0
+  port: 8100
+  rest_url: http://127.0.0.1:8101
+  dist_dir: jira_web/frontend/dist
+  log_dir: logs/jira

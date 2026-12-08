@@ -14,10 +14,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if not exist ".env" (
-    echo File .env not found in %CD%
-    exit /b 1
-)
+python config_tool.py env --output .env
+if errorlevel 1 exit /b 1
 
 echo [1/4] Stopping %SERVICE%...
 docker compose stop "%SERVICE%" >nul 2>&1

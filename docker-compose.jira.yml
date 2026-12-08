@@ -1,0 +1,87 @@
+services:
+  jira-rest:
+    build:
+      context: .
+      dockerfile: Dockerfile.jira
+      target: rest
+    image: seafiles-jira-rest:latest
+    container_name: seafiles-jira-rest
+    init: true
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ:-Europe/Minsk}
+      JIRA_REST_HOST: 0.0.0.0
+      JIRA_REST_PORT: 8101
+      JIRA_REST_DB_PATH: /data/jira/jira.db
+      JIRA_PDF_DIR: /data/jira/pdfs
+      JIRA_LOG_DIR: /logs/jira
+    ports:
+      - "${JIRA_REST_PORT_HOST:-8101}:8101"
+    volumes:
+      - "${JIRA_DB_DIR:-./jira_data/db}:/data/jira"
+      - "${JIRA_PDF_DIR_HOST:-./jira_data/pdfs}:/data/jira/pdfs"
+      - "${JIRA_LOGS_DIR:-./logs}:/logs"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8101/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  jira-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.jira
+      target: web
+    image: seafiles-jira-web:latest
+    container_name: seafiles-jira-web
+    init: true
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ:-Europe/Minsk}
+      JIRA_WEB_HOST: 0.0.0.0
+      JIRA_WEB_PORT: 8100
+      JIRA_WEB_REST_URL: ${JIRA_WEB_REST_URL:-http://jira-rest:8101}
+      JIRA_LOG_DIR: /logs/jira
+    ports:
+      - "${JIRA_WEB_PORT_HOST:-8100}:8100"
+    volumes:
+      - "${JIRA_LOGS_DIR:-./logs}:/logs"
+    depends_on:
+      jira-rest:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  jira-scan:
+    build:
+      context: .
+      dockerfile: Dockerfile.jira
+      target: scan
+    image: seafiles-jira-scan:latest
+    container_name: seafiles-jira-scan
+    init: true
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ:-Europe/Minsk}
+      JIRA_REST_URL: ${JIRA_REST_URL:-http://jira-rest:8101}
+      JIRA_LOG_DIR: /logs/jira
+    volumes:
+      - "${JIRA_LOGS_DIR:-./logs}:/logs"
+    depends_on:
+      jira-rest:
+        condition: service_healthy
+    restart: "no"

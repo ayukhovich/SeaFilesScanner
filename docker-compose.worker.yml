@@ -1,0 +1,54 @@
+x-worker: &worker
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: seafiles-bot:latest
+  init: true
+  env_file:
+    - .env
+  environment:
+    TZ: ${TZ:-Europe/Minsk}
+    INPUT_FOLDER: ${DOCKER_INPUT_CONTAINER:-/data/input}
+    DOWNLOAD_DIR: ${DOCKER_SCAN_TMP_CONTAINER:-/tmp/scan-output}
+    DB_PATH: /tmp/seafiles-worker/bot.db
+    LOG_DIR: ${DOCKER_LOGS_CONTAINER:-/logs}
+    LIBREOFFICE_BIN: /usr/bin/libreoffice
+    API_HOST: 0.0.0.0
+    API_PORT: ${API_PORT:-8000}
+    REST_API_HOST: 0.0.0.0
+    REST_API_PORT: ${REST_API_PORT:-8001}
+  volumes:
+    - "${DOCKER_INPUT_DIR:-./test_input}:${DOCKER_INPUT_CONTAINER:-/data/input}:ro"
+    - "${DOCKER_LOGS_DIR:-./logs}:${DOCKER_LOGS_CONTAINER:-/logs}"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  scan-once:
+    <<: *worker
+    container_name: seafiles-scan-once
+    command: ["python", "run_scan_once.py"]
+    restart: "no"
+
+  scan-loop:
+    <<: *worker
+    container_name: seafiles-scan-loop
+    command: ["python", "run_scan_loop.py"]
+    restart: unless-stopped
+
+  telegram-bot:
+    <<: *worker
+    container_name: seafiles-bot
+    command: ["python", "run_bot_only.py"]
+    restart: unless-stopped
+
+  web-ui:
+    <<: *worker
+    container_name: seafiles-web
+    command: ["python", "run_web_only.py"]
+    restart: unless-stopped
+    ports:
+      - "${WEB_UI_PORT:-8000}:${API_PORT:-8000}"

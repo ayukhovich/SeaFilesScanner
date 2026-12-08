@@ -15,9 +15,11 @@ class _Tee:
     """Пишет stdout/stderr одновременно в консоль и в файл лога."""
 
     def __init__(self, *streams):
+        """Запоминает потоки, в которые нужно дублировать вывод."""
         self.streams = streams
 
     def write(self, data):
+        """Пишет строку во все потоки, игнорируя ошибки отдельного потока."""
         for stream in self.streams:
             try:
                 stream.write(data)
@@ -27,6 +29,7 @@ class _Tee:
         return len(data)
 
     def flush(self):
+        """Сбрасывает буферы всех потоков."""
         for stream in self.streams:
             try:
                 stream.flush()
@@ -34,25 +37,31 @@ class _Tee:
                 pass
 
     def isatty(self):
+        """Не притворяемся терминалом, чтобы не включать TTY-режим."""
         return False
 
     def fileno(self):
+        """Возвращает дескриптор основного потока."""
         return self.streams[0].fileno()
 
     @property
     def encoding(self):
+        """Кодировка основного потока (по умолчанию UTF-8)."""
         return getattr(self.streams[0], "encoding", "utf-8")
 
     @property
     def errors(self):
+        """Политика обработки ошибок кодирования."""
         return getattr(self.streams[0], "errors", "replace")
 
     @property
     def buffer(self):
+        """Бинарный буфер основного потока, если он есть."""
         return getattr(self.streams[0], "buffer", None)
 
 
 def _cleanup_old_logs(folder: Path, component: str) -> None:
+    """Удаляет старые логи, оставляя log_max_files свежих."""
     files = sorted(
         folder.glob(f"{component}_*.log"),
         key=lambda p: (p.stat().st_mtime, p.name),
@@ -66,6 +75,7 @@ def _cleanup_old_logs(folder: Path, component: str) -> None:
 
 
 def _new_log(component: str):
+    """Создаёт каталог и уникальный файл лога для текущего процесса."""
     folder = Path(settings.log_dir) / component
     folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")

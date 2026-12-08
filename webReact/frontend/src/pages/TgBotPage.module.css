@@ -1,0 +1,59 @@
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.statusOk {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.statusError {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.statusInfo {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.colDate {
+  width: 12rem;
+}
+
+.colStatus,
+.colChat {
+  width: 8rem;
+}
+
+.colAction {
+  width: 11rem;
+}
+
+.table {
+  width: 100%;
+}
+
+.dialog {
+  width: min(720px, 90vw);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dialogLabel {
+  font-size: 0.85rem;
+  margin: 0.5rem 0 0;
+}
+
+.preWrap {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.errorText {
+  color: #b91c1c;
+}

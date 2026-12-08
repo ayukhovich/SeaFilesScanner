@@ -1,0 +1,7 @@
+.shell {
+  min-height: 100%;
+}
+
+.toast {
+  width: min(26rem, calc(100vw - 2rem));
+}
