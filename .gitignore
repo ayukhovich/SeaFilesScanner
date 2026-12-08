@@ -1,0 +1,62 @@
+# ==================== Секреты и локальные настройки ====================
+.env
+.env.*
+!.env.example
+.seafile_token_cache
+
+# ==================== SQLite (WAL) ====================
+bot.db
+bot.db-*
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# ==================== Данные, результаты конвертации и логи ====================
+downloads/
+downloads_/
+logs/
+db/
+test_input/
+test_input_/
+test_output/
+test_output_/
+*.log
+*.tmp
+*.pdf.tmp
+
+# ==================== Python ====================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+venv/
+.venv/
+env/
+ENV/
+.python-version
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==================== IDE / редакторы ====================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ==================== ОС ====================
+Thumbs.db
+Desktop.ini
+.DS_Store
+$RECYCLE.BIN/
+
+# ==================== Docker ====================
+*.pid
+/startOpencode.cmd

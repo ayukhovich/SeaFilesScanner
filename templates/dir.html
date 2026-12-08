@@ -1,0 +1,28 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ path }} · {{ title }}{% endblock %}
+{% block content %}
+<h2>📂 {{ path }}</h2>
+<p><a href="/web/dir/{{ repo_id }}{{ parent_path }}/">⬅️ Назад</a> · <a href="/web/">🏠 Библиотеки</a></p>
+{% if error %}<div class="error">❌ {{ error }}</div>{% endif %}
+<table class="files">
+    <thead><tr><th>Тип</th><th>Имя</th><th>Размер</th><th>Изменён</th></tr></thead>
+    <tbody>
+    {% for item in items %}
+        <tr>
+            <td>{% if item.type == 'dir' %}📁{% else %}📄{% endif %}</td>
+            <td>
+                {% if item.type == 'dir' %}
+                    <a href="/web/dir/{{ repo_id }}{{ item.path }}/">{{ item.name }}</a>
+                {% else %}
+                    <a href="/web/file/{{ repo_id }}{{ item.path }}">{{ item.name }}</a>
+                {% endif %}
+            </td>
+            <td>{{ item.size_human or '-' }}</td>
+            <td>{{ item.mtime_human or '-' }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="4">Папка пуста.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

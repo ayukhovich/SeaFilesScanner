@@ -1,0 +1,56 @@
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: seafiles-bot:latest
+  init: true
+  env_file:
+    - .env
+  environment:
+    TZ: ${TZ:-Europe/Minsk}
+    INPUT_FOLDER: /data/input
+    DOWNLOAD_DIR: /data/output
+    DB_PATH: /data/db/bot.db
+    LOG_DIR: /logs
+    LIBREOFFICE_BIN: /usr/bin/libreoffice
+    API_HOST: 0.0.0.0
+    API_PORT: "8000"
+    WEB_UI_BASE_URL: ${WEB_UI_BASE_URL:-http://localhost:8090}
+    IMPORT_INTERVAL_MINUTES: ${IMPORT_INTERVAL_MINUTES:-30}
+  volumes:
+    - "${DOCKER_INPUT_DIR:-./test_input}:/data/input"
+    - "${DOCKER_DOWNLOAD_DIR:-./downloads}:/data/output"
+    - "${DOCKER_DB_DIR:-./db}:/data/db"
+    - "${DOCKER_LOGS_DIR:-./logs}:/logs"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  initial-import:
+    <<: *app
+    container_name: seafiles-initial
+    command: ["python", "run_import_once.py"]
+    restart: "no"
+
+  incremental-import:
+    <<: *app
+    container_name: seafiles-incremental
+    command: ["python", "run_import_loop.py"]
+    restart: unless-stopped
+
+  telegram-bot:
+    <<: *app
+    container_name: seafiles-bot
+    command: ["python", "run_bot_only.py"]
+    restart: unless-stopped
+
+  web-ui:
+    <<: *app
+    container_name: seafiles-web
+    command: ["python", "run_web_only.py"]
+    restart: unless-stopped
+    ports:
+      - "${WEB_UI_PORT:-8000}:8000"

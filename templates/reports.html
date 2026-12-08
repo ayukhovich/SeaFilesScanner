@@ -1,0 +1,15 @@
+﻿{% extends "base.html" %}
+{% block title %}Отчёты · {{ title }}{% endblock %}
+{% block content %}
+<h2>📈 Сгенерировать отчёт</h2>
+<div class="report-buttons">
+    <a class="btn" href="/web/reports/periodic">🔄 Периодический</a>
+    <a class="btn" href="/web/reports/morning">☀️ Утренний (вчера)</a>
+    <a class="btn" href="/web/reports/evening">🌙 Вечерний (сегодня)</a>
+    <a class="btn" href="/web/reports/email-test">📧 Тест email</a>
+</div>
+{% if report_html %}
+    <hr><h3>Результат:</h3>
+    <div class="report">{{ report_html | safe }}</div>
+{% endif %}
+{% endblock %}

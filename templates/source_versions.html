@@ -1,0 +1,62 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ original_name }} — версии · {{ title }}{% endblock %}
+{% block content %}
+
+<h2>📂 {{ original_name }}</h2>
+<p>
+    <a href="/web/stats">⬅️ К статистике</a>
+    · <a href="/web/sources">📂 Все файлы</a>
+    · <code>{{ path_in_seafile }}</code>
+</p>
+
+{% if notice %}
+    <div class="{{ notice_class }}">{{ notice }}</div>
+{% endif %}
+
+<div class="actions">
+    <form action="/web/source/{{ source_id }}/send-all" method="post"
+          style="display:inline">
+        <button type="submit" class="btn">
+            📧 Отправить все версии на почту
+        </button>
+    </form>
+    <span class="hint">Получатели: из EMAIL_TO в .env</span>
+</div>
+
+<h3>Версии</h3>
+<table class="files">
+    <thead>
+        <tr>
+            <th>Версия</th>
+            <th>Дата</th>
+            <th>Размер</th>
+            <th>SHA-256</th>
+            <th>CRC32</th>
+            <th>Скачать</th>
+            <th>📧 На почту</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for v in versions %}
+        <tr>
+            <td>v{{ v.version_num }}</td>
+            <td>{{ v.created_at }}</td>
+            <td>{{ v.file_size_h }}</td>
+            <td><code>{{ v.sha256 }}…</code></td>
+            <td><code>{{ v.crc32 }}</code></td>
+            <td><a href="/web/download/source/{{ v.id }}">📥</a></td>
+            <td>
+                <form action="/web/source/{{ v.id }}/send-email" method="post"
+                      style="display:inline">
+                    <button type="submit" class="btn-small"
+                            title="Отправить v{{ v.version_num }} на почту">
+                        📧 v{{ v.version_num }}
+                    </button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

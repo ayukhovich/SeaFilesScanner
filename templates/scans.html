@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+{% block title %}Сканирования · {{ title }}{% endblock %}
+
+{% block content %}
+<h2>🔎 История сканирований</h2>
+<p class="hint">
+    Данные загружаются по мере необходимости через
+    <a href="/docs" target="_blank" rel="noopener">REST API</a>.
+</p>
+
+<div id="scan-error" class="error" hidden></div>
+
+<section>
+    <h3>Дни</h3>
+    <div id="scan-days" class="scan-days">
+        <p class="hint">Загрузка…</p>
+    </div>
+    <button type="button" id="scan-days-more" class="btn" hidden>
+        Показать ещё дни
+    </button>
+</section>
+
+<section id="scan-day" hidden>
+    <h3 id="scan-day-title"></h3>
+    <div id="scan-summary" class="scan-summary"></div>
+
+    <h4>Запуски</h4>
+    <div id="scan-runs"></div>
+
+    <div class="scan-toolbar">
+        <h4>Файлы</h4>
+        <div class="tabs" id="scan-filters">
+            <button type="button" class="tab-btn active" data-status="added">Добавлены</button>
+            <button type="button" class="tab-btn" data-status="">Все</button>
+            <button type="button" class="tab-btn" data-status="skipped">Пропущены</button>
+            <button type="button" class="tab-btn" data-status="failed">Ошибки</button>
+        </div>
+    </div>
+    <div id="scan-files"></div>
+    <button type="button" id="scan-files-more" class="btn" hidden>
+        Показать ещё файлы
+    </button>
+</section>
+
+<script>
+(function () {
+    var API = '/api/scans';
+    var DAYS_LIMIT = 20;
+    var FILES_LIMIT = 50;
+    var RUNS_LIMIT = 20;
+    var daysOffset = 0;
+    var daysTotal = 0;
+    var selectedDay = null;
+    var filesOffset = 0;
+    var filesTotal = 0;
+    var statusFilter = 'added';
+
+    var daysEl = document.getElementById('scan-days');
+    var daysMore = document.getElementById('scan-days-more');
+    var dayEl = document.getElementById('scan-day');
+    var dayTitle = document.getElementById('scan-day-title');
+    var summaryEl = document.getElementById('scan-summary');
+    var runsEl = document.getElementById('scan-runs');
+    var filesEl = document.getElementById('scan-files');
+    var filesMore = document.getElementById('scan-files-more');
+    var errorEl = document.getElementById('scan-error');
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function showError(err) {
+        errorEl.hidden = false;
+        errorEl.textContent = 'Ошибка загрузки: ' + (err.message || err);
+    }
+
+    function clearError() {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+    }
+
+    async function fetchJson(url) {
+        var response = await fetch(url, {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        });
+        if (!response.ok) {
+            var text = await response.text();
+            throw new Error(response.status + ' ' + text);
+        }
+        return response.json();
+    }
+
+    function statusLabel(status) {
+        return {
+            success: '✅ добавлен',
+            copied: '📄 скопирован',
+            skipped: '⏭ пропущен',
+            failed: '❌ ошибка',
+            running: '⏳ выполняется'
+        }[status] || status || '—';
+    }
+
+    function actionLabel(action) {
+        return {
+            add: 'добавление',
+            edit: 'изменение',
+            convert: 'конвертация',
+            skip: 'пропуск',
+            failed: 'ошибка'
+        }[action] || action || '—';
+    }
+
+    function renderDays(items) {
+        if (!items.length && daysOffset === 0) {
+            daysEl.innerHTML = '<p>Сканирований пока нет.</p>';
+            return;
+        }
+        if (daysOffset === 0) {
+            daysEl.innerHTML = '';
+        }
+        items.forEach(function (item) {
+            var card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'scan-day-card';
+            card.dataset.day = item.day;
+            card.innerHTML =
+                '<strong>📅 ' + escapeHtml(item.day) + '</strong>' +
+                '<span>🕐 ' + escapeHtml(item.first_at || '—') +
+                ' — ' + escapeHtml(item.last_at || '—') + '</span>' +
+                '<span>Сканирований: <b>' + item.runs + '</b> · ' +
+                'Файлов: <b>' + item.total + '</b> · ' +
+                'Добавлено: <b>' + item.added + '</b> · ' +
+                'Ошибок: <b>' + item.failed + '</b></span>';
+            card.addEventListener('click', function () {
+                selectDay(item.day);
+            });
+            daysEl.appendChild(card);
+        });
+        daysOffset += items.length;
+        daysMore.hidden = daysOffset >= daysTotal;
+        markActiveDay();
+    }
+
+    function markActiveDay() {
+        daysEl.querySelectorAll('.scan-day-card').forEach(function (card) {
+            card.classList.toggle('active', card.dataset.day === selectedDay);
+        });
+    }
+
+    async function loadDays(reset) {
+        if (reset) {
+            daysOffset = 0;
+        }
+        clearError();
+        try {
+            var data = await fetchJson(
+                API + '/days?limit=' + DAYS_LIMIT + '&offset=' + daysOffset
+            );
+            daysTotal = data.total;
+            renderDays(data.items);
+        } catch (err) {
+            showError(err);
+        }
+    }
+
+    function renderSummary(summary) {
+        if (!summary) {
+            summaryEl.innerHTML = '';
+            return;
+        }
+        summaryEl.innerHTML =
+            '<div><b>Период:</b> ' + escapeHtml(summary.first_at || '—') +
+            ' — ' + escapeHtml(summary.last_at || '—') + '</div>' +
+            '<div><b>Сканирований:</b> ' + summary.runs + '</div>' +
+            '<div><b>Файлов:</b> ' + summary.total + '</div>' +
+            '<div><b>Добавлено:</b> ' + summary.added + '</div>' +
+            '<div><b>Изменено:</b> ' + summary.changed + '</div>' +
+            '<div><b>Пропущено:</b> ' + summary.skipped + '</div>' +
+            '<div><b>Ошибок:</b> ' + summary.failed + '</div>';
+    }
+
+    function renderRuns(items) {
+        if (!items.length) {
+            runsEl.innerHTML = '<p>Нет запусков.</p>';
+            return;
+        }
+        var rows = items.map(function (run) {
+            return '<tr>' +
+                '<td>' + run.id + '</td>' +
+                '<td>' + escapeHtml(run.started_at || '—') + '</td>' +
+                '<td>' + escapeHtml(run.finished_at || '—') + '</td>' +
+                '<td>' + escapeHtml(statusLabel(run.status)) + '</td>' +
+                '<td>' + run.total + '</td>' +
+                '<td>' + run.added + '</td>' +
+                '<td>' + run.failed + '</td>' +
+                '<td>' + escapeHtml(run.source || '—') + '</td>' +
+                '</tr>';
+        }).join('');
+        runsEl.innerHTML =
+            '<table class="files"><thead><tr>' +
+            '<th>ID</th><th>Начало</th><th>Окончание</th><th>Статус</th>' +
+            '<th>Файлов</th><th>Добавлено</th><th>Ошибок</th><th>Источник</th>' +
+            '</tr></thead><tbody>' + rows + '</tbody></table>';
+    }
+
+    function versionLabel(value) {
+        return value == null ? '?' : value;
+    }
+
+    function renderVersions(el, data) {
+        var html = '';
+        if (!data.items.length) {
+            html = '<span class="hint">Версий нет.</span>';
+        } else {
+            html = '<div class="version-items">';
+            data.items.forEach(function (version) {
+                html += '<div class="version-item">' +
+                    '<a href="' + escapeHtml(version.source_url) +
+                    '" target="_blank" rel="noopener" title="Открыть исходник">' +
+                    'v' + versionLabel(version.version_num) + '</a>' +
+                    '<span>' + escapeHtml(version.created_at || '—') + '</span>' +
+                    '<span>' + escapeHtml(version.file_size_h || '0 B') + '</span>' +
+                    (version.pdf_url
+                        ? '<a href="' + escapeHtml(version.pdf_url) +
+                          '" target="_blank" rel="noopener">PDF</a>'
+                        : '<span class="hint">PDF нет</span>') +
+                    '</div>';
+            });
+            html += '</div>';
+        }
+        if (data.scan_pdf_url) {
+            html += '<a class="version-scan-pdf" href="' +
+                escapeHtml(data.scan_pdf_url) +
+                '" target="_blank" rel="noopener">PDF этого скана</a>';
+        }
+        el.innerHTML = html;
+    }
+
+    async function loadVersions(details) {
+        if (!details.open || details.dataset.loaded) {
+            return;
+        }
+        var list = details.querySelector('.version-list');
+        details.dataset.loaded = '1';
+        list.innerHTML = '<span class="hint">Загрузка…</span>';
+        try {
+            var data = await fetchJson(details.dataset.url);
+            renderVersions(list, data);
+        } catch (err) {
+            details.dataset.loaded = '';
+            list.innerHTML = '<span class="error">Ошибка: ' +
+                escapeHtml(err.message || err) + '</span>';
+        }
+    }
+
+    function fileCell(file) {
+        var openUrl = API + '/files/' + file.id + '/open';
+        var versionsUrl = API + '/files/' + file.id + '/versions';
+        return '<td class="scan-file-cell">' +
+            '<a class="scan-file-link" href="' + openUrl +
+            '" target="_blank" rel="noopener" title="Открыть файл">' +
+            escapeHtml(file.original_name || '—') + '</a>' +
+            '<details class="version-dropdown" data-url="' + versionsUrl + '">' +
+            '<summary>Версии</summary>' +
+            '<div class="version-list"><span class="hint">Загрузка…</span></div>' +
+            '</details></td>';
+    }
+
+    function renderFiles(items, reset) {
+        if (reset) {
+            filesEl.innerHTML = '';
+        }
+        if (!items.length && reset) {
+            filesEl.innerHTML = '<p>Файлов нет.</p>';
+            filesMore.hidden = true;
+            return;
+        }
+        var table = filesEl.querySelector('table.files');
+        if (!table) {
+            filesEl.innerHTML =
+                '<table class="files"><thead><tr>' +
+                '<th>Скан</th><th>Время</th><th>Файл и версии</th>' +
+                '<th>Действие</th><th>Статус</th><th>PDF</th>' +
+                '</tr></thead><tbody></tbody></table>';
+            table = filesEl.querySelector('table.files');
+        }
+        var tbody = table.querySelector('tbody');
+        items.forEach(function (file) {
+            var row = document.createElement('tr');
+            row.innerHTML =
+                '<td>' + file.run_id + '</td>' +
+                '<td>' + escapeHtml(file.started_at || '—') + '</td>' +
+                fileCell(file) +
+                '<td>' + escapeHtml(actionLabel(file.action)) + '</td>' +
+                '<td>' + escapeHtml(statusLabel(file.status)) + '</td>' +
+                '<td>' + (file.has_pdf
+                    ? '<a href="' + API + '/files/' + file.id + '/open' +
+                      '" target="_blank" rel="noopener" title="Открыть PDF">📄</a>'
+                    : '—') + '</td>';
+            var details = row.querySelector('.version-dropdown');
+            if (details) {
+                details.addEventListener('toggle', function () {
+                    loadVersions(details);
+                });
+            }
+            tbody.appendChild(row);
+        });
+        filesOffset += items.length;
+        filesMore.hidden = filesOffset >= filesTotal;
+    }
+
+    async function loadDay(reset) {
+        if (!selectedDay) {
+            return;
+        }
+        if (reset) {
+            filesOffset = 0;
+            filesTotal = 0;
+        }
+        clearError();
+        try {
+            var url = API + '/days/' + encodeURIComponent(selectedDay) +
+                '?run_limit=' + RUNS_LIMIT + '&run_offset=0' +
+                '&file_limit=' + FILES_LIMIT + '&file_offset=' + filesOffset;
+            if (statusFilter) {
+                url += '&status=' + encodeURIComponent(statusFilter);
+            }
+            var data = await fetchJson(url);
+            dayEl.hidden = false;
+            dayTitle.textContent = '📅 ' + data.day;
+            renderSummary(data.summary);
+            renderRuns(data.runs);
+            filesTotal = data.files.total;
+            renderFiles(data.files.items, reset);
+        } catch (err) {
+            showError(err);
+        }
+    }
+
+    function selectDay(day) {
+        selectedDay = day;
+        markActiveDay();
+        loadDay(true);
+    }
+
+    daysMore.addEventListener('click', function () {
+        loadDays(false);
+    });
+
+    filesMore.addEventListener('click', function () {
+        loadDay(false);
+    });
+
+    document.querySelectorAll('#scan-filters .tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('#scan-filters .tab-btn').forEach(
+                function (other) {
+                    other.classList.toggle('active', other === btn);
+                }
+            );
+            statusFilter = btn.dataset.status || '';
+            loadDay(true);
+        });
+    });
+
+    loadDays(true);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Исходники · {{ title }}{% endblock %}
+
+{% block content %}
+<h2>📂 Исходные файлы</h2>
+<p class="hint">
+    Показаны последние версии файлов. Загрузка идёт по 100 записей через
+    <a href="/docs" target="_blank" rel="noopener">REST API</a>.
+</p>
+
+<div id="sources-error" class="error" hidden></div>
+
+<div class="scan-toolbar">
+    <label>
+        Сортировка:
+        <select id="sources-sort">
+            <option value="updated_desc">Сначала новые</option>
+            <option value="updated_asc">Сначала старые</option>
+        </select>
+    </label>
+    <span id="sources-count" class="hint">Загрузка…</span>
+</div>
+
+<div id="sources-empty" class="hint" hidden>Исходников пока нет.</div>
+
+<table class="files" id="sources-table">
+    <thead>
+        <tr>
+            <th>Файл</th>
+            <th>Папка</th>
+            <th>Версия</th>
+            <th>Обновлён</th>
+            <th>Размер</th>
+            <th>SHA-256</th>
+            <th>Версий</th>
+            <th>Скачать</th>
+            <th>PDF</th>
+        </tr>
+    </thead>
+    <tbody id="sources-body"></tbody>
+</table>
+
+<button type="button" id="sources-more" class="btn" hidden>
+    Показать ещё 100
+</button>
+
+<script>
+(function () {
+    var API = '/api/sources';
+    var LIMIT = 100;
+    var offset = 0;
+    var total = 0;
+    var sort = 'updated_desc';
+    var loading = false;
+
+    var bodyEl = document.getElementById('sources-body');
+    var moreEl = document.getElementById('sources-more');
+    var countEl = document.getElementById('sources-count');
+    var emptyEl = document.getElementById('sources-empty');
+    var errorEl = document.getElementById('sources-error');
+    var sortEl = document.getElementById('sources-sort');
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function showError(err) {
+        errorEl.hidden = false;
+        errorEl.textContent = 'Ошибка загрузки: ' + (err.message || err);
+    }
+
+    function clearError() {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+    }
+
+    async function fetchJson(url) {
+        var response = await fetch(url, {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        });
+        if (!response.ok) {
+            var text = await response.text();
+            throw new Error(response.status + ' ' + text);
+        }
+        return response.json();
+    }
+
+    function versionLabel(value) {
+        return value == null ? '?' : value;
+    }
+
+    function renderRows(items) {
+        items.forEach(function (item) {
+            var row = document.createElement('tr');
+            row.innerHTML =
+                '<td><a href="' + escapeHtml(item.versions_url) + '">' +
+                escapeHtml(item.original_name || '—') + '</a></td>' +
+                '<td><code title="' + escapeHtml(item.path_in_seafile || '') +
+                '">' + escapeHtml(item.folder || '/') + '</code></td>' +
+                '<td>v' + versionLabel(item.version_num) + '</td>' +
+                '<td>' + escapeHtml(item.updated_at || '—') + '</td>' +
+                '<td>' + escapeHtml(item.file_size_h || '0 B') + '</td>' +
+                '<td><code>' + escapeHtml(item.sha256 || '—') + '</code></td>' +
+                '<td>' + item.versions + '</td>' +
+                '<td><a href="' + escapeHtml(item.source_url) +
+                '" title="Скачать исходник">📥</a></td>' +
+                '<td>' + (item.has_pdf
+                    ? '<a href="' + escapeHtml(item.pdf_url) +
+                      '" target="_blank" rel="noopener" title="Открыть PDF">📄</a>'
+                    : '—') + '</td>';
+            bodyEl.appendChild(row);
+        });
+        offset += items.length;
+        moreEl.hidden = offset >= total;
+        countEl.textContent = 'Загружено: ' + offset + ' из ' + total;
+        emptyEl.hidden = total !== 0;
+    }
+
+    async function load(reset) {
+        if (loading) {
+            return;
+        }
+        loading = true;
+        clearError();
+        if (reset) {
+            offset = 0;
+            bodyEl.innerHTML = '';
+            moreEl.hidden = true;
+            countEl.textContent = 'Загрузка…';
+        }
+        try {
+            var data = await fetchJson(
+                API + '?limit=' + LIMIT + '&offset=' + offset +
+                '&sort=' + encodeURIComponent(sort)
+            );
+            total = data.total;
+            renderRows(data.items);
+        } catch (err) {
+            showError(err);
+        } finally {
+            loading = false;
+        }
+    }
+
+    moreEl.addEventListener('click', function () {
+        load(false);
+    });
+
+    sortEl.addEventListener('change', function () {
+        sort = sortEl.value;
+        load(true);
+    });
+
+    load(true);
+})();
+</script>
+{% endblock %}

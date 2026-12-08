@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block title %}Статистика · {{ title }}{% endblock %}
+
+{% macro processed_table(items) %}
+<table class="files">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th class="sortable">Файл</th>
+            <th>Действие</th>
+            <th class="sortable">Добавлен</th>
+            <th class="sortable">Создан файл</th>
+            <th>PDF</th>
+            <th>Исходник</th>
+            <th>📧 На почту</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for r in items %}
+        <tr data-file-name="{{ r.original_name }}">
+            <td>{{ r.id }}</td>
+            <td>
+                {% if r.local_path %}
+                    <a href="/web/download/pdf-by-id/{{ r.id }}"
+                       target="_blank" rel="noopener"
+                       title="Открыть сгенерированный PDF">📄 {{ r.original_name }}</a>
+                {% else %}
+                    {{ r.original_name }}
+                {% endif %}
+            </td>
+            <td>{{ r.action }}</td>
+            <td>{{ r.added_at }}</td>
+            <td>{{ r.file_created_at or r.added_at }}</td>
+            <td>
+                {% if r.local_path %}
+                    <a href="/web/download/pdf-by-id/{{ r.id }}"
+                       target="_blank" rel="noopener"
+                       title="Открыть PDF">📄 PDF</a>
+                {% else %}—{% endif %}
+            </td>
+            <td>
+                {% if r.source_id %}
+                    <a href="/web/download/source/{{ r.source_id }}">📥 Исходник</a>
+                {% else %}—{% endif %}
+            </td>
+            <td>
+                <form action="/web/processed/{{ r.id }}/send-email"
+                      method="post" style="display:inline">
+                    <button type="submit" class="btn-small"
+                            title="Отправить PDF + исходник на почту">
+                        📧
+                    </button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endmacro %}
+
+{% macro tree_nodes(nodes, tab, selected) %}
+<ul class="tree">
+{% for node in nodes recursive %}
+    <li>
+        <div class="tree-row">
+            {% if node['children'] %}
+                <button type="button" class="tree-toggle" aria-expanded="false"
+                        title="Развернуть">▸</button>
+            {% else %}
+                <span class="tree-toggle tree-toggle-empty"></span>
+            {% endif %}
+            <a class="tree-link {{ 'selected' if node['path'] == selected else '' }}"
+               href="/web/stats?tab={{ tab }}&amp;folder={{ node['path']|urlencode }}">
+                📁 {{ node['name'] }}
+                <span class="badge">{{ node['total'] }}</span>
+            </a>
+        </div>
+        {% if node['children'] %}
+            <ul class="tree tree-children" hidden>{{ loop(node['children']) }}</ul>
+        {% endif %}
+    </li>
+{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro tree_panel(tree, tab, selected, total) %}
+<aside class="tree-panel">
+    <h3>📁 Дерево каталогов</h3>
+    <a class="tree-link {{ 'selected' if not selected else '' }}"
+       href="/web/stats?tab={{ tab }}">
+        📁 Все папки <span class="badge">{{ total }}</span>
+    </a>
+    {{ tree_nodes(tree, tab, selected) }}
+</aside>
+{% endmacro %}
+
+{% macro file_filter(kind) %}
+<div class="file-filter-wrap">
+    <input type="search" class="file-filter" data-filter-kind="{{ kind }}"
+           placeholder="🔍 Поиск по имени файла..." aria-label="Поиск по имени файла">
+</div>
+{% endmacro %}
+
+{% block content %}
+<h2>📊 Статистика изменений</h2>
+
+{% if notice %}
+    <div class="{{ notice_class }}">{{ notice }}</div>
+{% endif %}
+
+<p class="hint">
+    Всего папок: <b>{{ folders_count }}</b> ·
+    файлов изменено: <b>{{ processed_count }}</b> ·
+    за последний день: <b>{{ recent_count }}</b> ·
+    удалено: <b>{{ deleted_count }}</b> ·
+    версий исходников: <b>{{ sources_count }}</b>
+</p>
+
+<div class="tabs">
+    <a class="tab-btn {{ 'active' if active_tab == 'processed' else '' }}"
+       href="/web/stats?tab=processed">📥 Изменённые ({{ processed_count }})</a>
+    <a class="tab-btn {{ 'active' if active_tab == 'recent' else '' }}"
+       href="/web/stats?tab=recent">🕐 За последний день ({{ recent_count }})</a>
+    <a class="tab-btn {{ 'active' if active_tab == 'deleted' else '' }}"
+       href="/web/stats?tab=deleted">🗑 Удалённые ({{ deleted_count }})</a>
+    <a class="tab-btn {{ 'active' if active_tab == 'sources' else '' }}"
+       href="/web/stats?tab=sources">📂 Исходники ({{ sources_count }})</a>
+    <a class="tab-btn" href="/web/scans">🔎 Сканирования</a>
+</div>
+
+{% if active_tab in ('processed', 'recent') %}
+    {% set tree = processed_tree if active_tab == 'processed' else recent_tree %}
+    {% set total = processed_count if active_tab == 'processed' else recent_count %}
+    <div class="split">
+        {{ tree_panel(tree, active_tab, selected_folder, total) }}
+        <section class="files-panel">
+            <h3>{{ selected_label }} <span class="badge">{{ selected_items|length }}</span></h3>
+            {% if selected_items %}
+                {{ file_filter('processed') }}
+                {{ processed_table(selected_items) }}
+                <p class="filter-empty" hidden>Ничего не найдено.</p>
+            {% else %}
+                <p>Нет изменённых файлов в этой папке.</p>
+            {% endif %}
+        </section>
+    </div>
+{% elif active_tab == 'deleted' %}
+    <div class="split">
+        {{ tree_panel(deleted_tree, 'deleted', selected_folder, deleted_count) }}
+        <section class="files-panel">
+            <h3>{{ selected_folder or 'Все папки' }}
+                <span class="badge">{{ deleted_visible_count }}</span>
+            </h3>
+        {% for group in deleted_visible %}
+            <div class="folder-group">
+                <h3>📁 {{ group.folder }}
+                    <span class="badge">{{ group['items']|length }}</span>
+                </h3>
+                <table class="files">
+                    <thead>
+                        <tr><th>ID</th><th>Имя</th><th>Дата</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for r in group['items'] %}
+                        <tr>
+                            <td>{{ r.id }}</td>
+                            <td>{{ r.original_name }}</td>
+                            <td>{{ r.deleted_at[:16] }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>Нет удалённых файлов.</p>
+        {% endfor %}
+        </section>
+    </div>
+{% elif active_tab == 'sources' %}
+    <div class="split">
+        {{ tree_panel(sources_tree, 'sources', selected_folder, sources_count) }}
+        <section class="files-panel">
+            <h3>{{ selected_folder or 'Все папки' }}
+                <span class="badge">{{ sources_visible_count }}</span>
+            </h3>
+        {% if sources_visible %}
+            {{ file_filter('sources') }}
+        {% endif %}
+        {% for group in sources_visible %}
+            <div class="folder-group">
+                <h3>📁 {{ group.folder }}
+                    <span class="badge">{{ group.files|length }}</span>
+                </h3>
+                {% for file in group.files %}
+                    <div class="source-file" data-file-name="{{ file.original_name }}">
+                        <h4>
+                            {% if file.has_pdf %}
+                                <a href="/web/download/pdf-by-source/{{ file.first_id }}"
+                                   target="_blank" rel="noopener"
+                                   title="Открыть сгенерированный PDF">
+                                    📄 {{ file.original_name }}
+                                </a>
+                            {% else %}
+                                📄 {{ file.original_name }}
+                            {% endif %}
+                            <span class="badge">{{ file.versions|length }} версий</span>
+                            <a class="badge"
+                               href="/web/source/{{ file.first_id }}/versions">история</a>
+                        </h4>
+                        <table class="files">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Версия</th>
+                                    <th>Размер</th>
+                                    <th class="sortable">Добавлен</th>
+                                    <th class="sortable">Создан файл</th>
+                                    <th>Скачать</th>
+                                    <th>📧</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for s in file.versions %}
+                                <tr>
+                                    <td>{{ s.id }}</td>
+                                    <td>v{{ s.version_num }}</td>
+                                    <td>{{ s.size_human }}</td>
+                                    <td>{{ s.created_at }}</td>
+                                    <td>{{ s.file_created_at }}</td>
+                                    <td><a href="/web/download/source/{{ s.id }}">📥</a></td>
+                                    <td>
+                                        <form action="/web/source/{{ s.id }}/send-email"
+                                              method="post" style="display:inline">
+                                            <button type="submit" class="btn-small"
+                                                    title="Отправить v{{ s.version_num }} (исходник + PDF)">
+                                                📧 v{{ s.version_num }}
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>Нет исходников.</p>
+        {% endfor %}
+        <p class="filter-empty" hidden>Ничего не найдено.</p>
+        </section>
+    </div>
+{% endif %}
+
+<script>
+document.querySelectorAll('table.files').forEach(function (table) {
+    var tbody = table.querySelector('tbody');
+    if (!tbody) return;
+    var headers = table.querySelectorAll('th.sortable');
+    headers.forEach(function (th) {
+        th.addEventListener('click', function () {
+            var col = th.cellIndex;
+            var dir = th.dataset.dir === 'asc' ? 'desc' : 'asc';
+            headers.forEach(function (h) {
+                h.dataset.dir = '';
+                h.classList.remove('asc', 'desc');
+            });
+            th.dataset.dir = dir;
+            th.classList.add(dir);
+            var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+            rows.sort(function (a, b) {
+                var av = (a.cells[col] ? a.cells[col].textContent : '').trim();
+                var bv = (b.cells[col] ? b.cells[col].textContent : '').trim();
+                var cmp = av.localeCompare(bv, 'ru',
+                    {numeric: true, sensitivity: 'base'});
+                return dir === 'asc' ? cmp : -cmp;
+            });
+            rows.forEach(function (row) { tbody.appendChild(row); });
+        });
+    });
+});
+
+document.querySelectorAll('.tree-toggle').forEach(function (btn) {
+    if (btn.classList.contains('tree-toggle-empty')) return;
+    btn.addEventListener('click', function () {
+        var li = btn.closest('li');
+        var children = li ? li.querySelector('.tree-children') : null;
+        if (!children) return;
+        var opening = children.hidden;
+        children.hidden = !opening;
+        btn.textContent = opening ? '▾' : '▸';
+        btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        btn.title = opening ? 'Свернуть' : 'Развернуть';
+    });
+});
+
+var selectedTreeLink = document.querySelector('.tree-link.selected');
+if (selectedTreeLink) {
+    var currentLi = selectedTreeLink.closest('li');
+    while (currentLi) {
+        var parentList = currentLi.parentElement;
+        if (parentList && parentList.classList.contains('tree-children')) {
+            parentList.hidden = false;
+            var parentLi = parentList.closest('li');
+            var parentToggle = parentLi
+                ? parentLi.querySelector('.tree-row > .tree-toggle')
+                : null;
+            if (parentToggle && !parentToggle.classList.contains('tree-toggle-empty')) {
+                parentToggle.textContent = '▾';
+                parentToggle.setAttribute('aria-expanded', 'true');
+                parentToggle.title = 'Свернуть';
+            }
+        }
+        currentLi = parentList ? parentList.closest('li') : null;
+    }
+}
+
+document.querySelectorAll('.file-filter').forEach(function (input) {
+    var panel = input.closest('.files-panel');
+    if (!panel) return;
+    var empty = panel.querySelector('.filter-empty');
+    var kind = input.dataset.filterKind;
+
+    function applyFilter() {
+        var query = input.value.trim().toLocaleLowerCase('ru');
+        var any = false;
+
+        if (kind === 'sources') {
+            panel.querySelectorAll('.folder-group').forEach(function (group) {
+                var groupAny = false;
+                group.querySelectorAll('.source-file').forEach(function (file) {
+                    var name = (file.dataset.fileName || '')
+                        .toLocaleLowerCase('ru');
+                    var show = !query || name.indexOf(query) !== -1;
+                    file.hidden = !show;
+                    if (show) {
+                        groupAny = true;
+                        any = true;
+                    }
+                });
+                group.hidden = !groupAny;
+            });
+        } else {
+            panel.querySelectorAll('table.files tbody tr').forEach(function (row) {
+                var name = (row.dataset.fileName || row.textContent)
+                    .toLocaleLowerCase('ru');
+                var show = !query || name.indexOf(query) !== -1;
+                row.hidden = !show;
+                if (show) any = true;
+            });
+        }
+
+        if (empty) empty.hidden = !query || any;
+    }
+
+    input.addEventListener('input', applyFilter);
+    applyFilter();
+});
+</script>
+{% endblock %}
