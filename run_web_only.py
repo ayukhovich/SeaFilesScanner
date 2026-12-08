@@ -1,35 +1,21 @@
-﻿"""Запуск ТОЛЬКО Web UI без Seafile, бота и планировщика."""
+﻿"""Запуск только Flet web UI; все данные берутся из REST core."""
 import logging
-from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
-
-from settings import settings
-from database import init_db
-from web_local import router as web_router
-from api import router as api_router, sources_router   # ← локальный роутер
 from log_setup import setup_logging
+from settings import settings
 
 setup_logging("web")
 logger = logging.getLogger(__name__)
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    init_db()
-    logger.info(f"🌐 Web UI (без Seafile): {settings.web_ui_base_url}/web/")
-    logger.info(f"📁 БД: {settings.db_path}")
-    yield
+def main() -> None:
+    """Импортирует UI после настройки логов и запускает веб-сервер."""
+    from web.app import run
 
-
-app = FastAPI(lifespan=lifespan, title="Seafile Bot — Web UI (Local)")
-app.mount("/static", StaticFiles(directory="static"), name="static")
-app.include_router(web_router)
-app.include_router(api_router)
-app.include_router(sources_router)
+    logger.info("Web UI (Flet): http://%s:%s", settings.api_host, settings.api_port)
+    logger.info("REST core: %s", settings.rest_api_url)
+    run()
 
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host=settings.api_host, port=settings.api_port)
+    main()

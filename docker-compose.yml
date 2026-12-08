@@ -8,20 +8,23 @@ x-app: &app
     - .env
   environment:
     TZ: ${TZ:-Europe/Minsk}
-    INPUT_FOLDER: /data/input
-    DOWNLOAD_DIR: /data/output
-    DB_PATH: /data/db/bot.db
-    LOG_DIR: /logs
+    INPUT_FOLDER: ${DOCKER_INPUT_CONTAINER:-/data/input}
+    DOWNLOAD_DIR: ${DOCKER_DOWNLOAD_CONTAINER:-/data/output}
+    DB_PATH: ${DOCKER_DB_CONTAINER:-/data/db}/bot.db
+    LOG_DIR: ${DOCKER_LOGS_CONTAINER:-/logs}
     LIBREOFFICE_BIN: /usr/bin/libreoffice
     API_HOST: 0.0.0.0
-    API_PORT: "8000"
+    API_PORT: ${API_PORT:-8000}
+    REST_API_HOST: 0.0.0.0
+    REST_API_PORT: ${REST_API_PORT:-8001}
+    REST_API_URL: http://rest-api:${REST_API_PORT:-8001}
     WEB_UI_BASE_URL: ${WEB_UI_BASE_URL:-http://localhost:8090}
     IMPORT_INTERVAL_MINUTES: ${IMPORT_INTERVAL_MINUTES:-30}
   volumes:
-    - "${DOCKER_INPUT_DIR:-./test_input}:/data/input"
-    - "${DOCKER_DOWNLOAD_DIR:-./downloads}:/data/output"
-    - "${DOCKER_DB_DIR:-./db}:/data/db"
-    - "${DOCKER_LOGS_DIR:-./logs}:/logs"
+    - "${DOCKER_INPUT_DIR:-./test_input}:${DOCKER_INPUT_CONTAINER:-/data/input}"
+    - "${DOCKER_DOWNLOAD_DIR:-./downloads}:${DOCKER_DOWNLOAD_CONTAINER:-/data/output}"
+    - "${DOCKER_DB_DIR:-./db}:${DOCKER_DB_CONTAINER:-/data/db}"
+    - "${DOCKER_LOGS_DIR:-./logs}:${DOCKER_LOGS_CONTAINER:-/logs}"
   logging:
     driver: json-file
     options:
@@ -29,6 +32,14 @@ x-app: &app
       max-file: "3"
 
 services:
+  rest-api:
+    <<: *app
+    container_name: seafiles-rest
+    command: ["python", "run_rest.py"]
+    restart: unless-stopped
+    ports:
+      - "${REST_HOST_PORT:-8001}:${REST_API_PORT:-8001}"
+
   initial-import:
     <<: *app
     container_name: seafiles-initial
@@ -46,11 +57,15 @@ services:
     container_name: seafiles-bot
     command: ["python", "run_bot_only.py"]
     restart: unless-stopped
+    depends_on:
+      - rest-api
 
   web-ui:
     <<: *app
     container_name: seafiles-web
     command: ["python", "run_web_only.py"]
     restart: unless-stopped
+    depends_on:
+      - rest-api
     ports:
-      - "${WEB_UI_PORT:-8000}:8000"
+      - "${WEB_UI_PORT:-8000}:${API_PORT:-8000}"

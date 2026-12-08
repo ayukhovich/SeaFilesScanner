@@ -1,0 +1,9 @@
+.splitter { min-height: 520px; }
+
+.splitter :global(.p-splitterpanel) { min-width: 0; overflow: auto; }
+
+.filesPanel { min-width: 0; }
+
+.colVersionsCount { width: 8rem; }
+
+.colDate { width: 12rem; }

@@ -1,0 +1,7 @@
+html, body, #root { height: 100%; margin: 0; }
+body { font-family: var(--font-family); background: var(--surface-ground); color: var(--text-color); }
+.page-card { margin: 1rem; }
+.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9rem; }
+.toolbar-gap { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.muted { color: var(--text-color-secondary); }
+.w-full-table { width: 100%; }

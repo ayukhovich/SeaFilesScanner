@@ -1,0 +1,24 @@
+services:
+  webreact:
+    build:
+      context: .
+      dockerfile: webReact/Dockerfile
+    image: seafiles-webreact:latest
+    container_name: seafiles-webreact
+    init: true
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ:-Europe/Minsk}
+      LOG_DIR: ${DOCKER_LOGS_CONTAINER:-/logs}
+      REST_API_URL: ${WEBREACT_REST_URL:-http://rest-api:${REST_API_PORT:-8001}}
+    ports:
+      - "${WEBREACT_PORT:-8090}:8090"
+    volumes:
+      - "${DOCKER_LOGS_DIR:-./logs}:${DOCKER_LOGS_CONTAINER:-/logs}"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

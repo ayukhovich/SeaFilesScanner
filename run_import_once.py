@@ -2,12 +2,13 @@
 import logging
 
 from log_setup import setup_logging
-from test_converter import run_test_conversion
+from core.services.importer import run_test_conversion
 
 logger = logging.getLogger(__name__)
 
 
 def main() -> int:
+    """Выполняет импорт один раз и возвращает код завершения."""
     setup_logging("initial")
     logger.info("Старт первоначального импорта")
     try:

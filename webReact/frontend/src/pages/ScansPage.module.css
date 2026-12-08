@@ -1,0 +1,25 @@
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.colOpen {
+  width: 8rem;
+}
+
+.dialog {
+  width: min(60rem, 92vw);
+}
+
+.historyList {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.progress {
+  width: 100%;
+}
+
+.runCard {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}

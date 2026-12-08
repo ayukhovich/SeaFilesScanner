@@ -1,0 +1,11 @@
+.panel {
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+  padding: .75rem;
+  background: var(--surface-card);
+  height: 100%;
+}
+
+.tree {
+  width: 100%;
+}

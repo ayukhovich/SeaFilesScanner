@@ -1,11 +1,10 @@
-﻿"""
-Все настройки приложения.
-Значения берутся из .env (приоритет) или переменных окружения ОС.
+﻿"""Настройки приложения.
 
-Ключевые новые поля:
-  INPUT_FOLDER  — откуда брать исходники для тестовой конвертации
-  DOWNLOAD_DIR  — куда писать PDF и версии исходников
+Основной источник — config.yaml. Для полей, которых нет в YAML, используются
+.env и переменные окружения. `APP_CONFIG_FILE` позволяет указать другой YAML.
 """
+import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -21,11 +20,35 @@ ENV_PATH = Path(__file__).resolve().parent / ".env"
 
 if ENV_PATH.exists():
     load_dotenv(ENV_PATH, override=True)
-else:
+
+
+def _normalize_extension_env() -> None:
+    """Поддерживает старый формат списков расширений через запятую."""
+    for name in ("ALLOWED_EXTENSIONS", "CONVERT_EXTENSIONS", "SOURCE_EXTENSIONS"):
+        raw = os.environ.get(name)
+        if not raw or raw.lstrip().startswith("["):
+            continue
+        # pydantic-settings разбирает complex-поля до валидаторов, поэтому
+        # старую строку ".docx,.xlsx" заранее превращаем в JSON-массив.
+        values = [item.strip() for item in raw.split(",") if item.strip()]
+        os.environ[name] = json.dumps(values)
+
+
+_normalize_extension_env()
+
+# Импорт после нормализации окружения: config_loader не должен зависеть от
+# порядка загрузки .env, но Settings должен получить уже исправленные списки.
+from config_loader import CONFIG_FILE, load_raw_config, settings_values  # noqa: E402
+
+CONFIG_PATH = CONFIG_FILE
+# Значения из YAML передаются в Settings явно и поэтому имеют приоритет над .env.
+CONFIG_DATA = settings_values(load_raw_config(CONFIG_PATH))
+
+if not ENV_PATH.exists() and not CONFIG_PATH.exists():
     import warnings
     warnings.warn(
-        f"⚠️  Файл .env не найден: {ENV_PATH}\n"
-        f"    Используются переменные окружения ОС или значения по умолчанию.",
+        f"No .env or config.yaml in {ENV_PATH.parent}; "
+        "copy config.example.yaml to config.yaml and fill required values.",
         stacklevel=2,
     )
 
@@ -60,6 +83,8 @@ def _detect_libreoffice() -> str:
 
 
 class Settings(BaseSettings):
+    """Все настройки приложения; config.yaml перекрывает .env."""
+
     model_config = SettingsConfigDict(
         env_file=str(ENV_PATH),
         env_file_encoding="utf-8",
@@ -100,7 +125,15 @@ class Settings(BaseSettings):
     # ==================== Импорт и логи ====================
     import_interval_minutes: int = Field(
         default=30,
-        description="Интервал добавочного импорта, минут",
+        description="Интервал добавочного импорта и scan worker, минут",
+    )
+    scan_max_upload_mb: int = Field(
+        default=128,
+        description="Максимальный размер файла для загрузки в REST, МБ",
+    )
+    scan_upload_timeout_sec: int = Field(
+        default=300,
+        description="Таймаут HTTP-запроса при загрузке файла в REST, сек",
     )
     log_dir: Path = Field(
         default=Path("logs"),
@@ -113,15 +146,24 @@ class Settings(BaseSettings):
 
     # ==================== Форматы ====================
     allowed_extensions: tuple[str, ...] = Field(
-        default=(".pdf", ".docx", ".doc", ".xlsx", ".xls"),
+        default=(
+            ".pdf", ".docx", ".doc", ".xlsx", ".xls",
+            ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp",
+        ),
         description="Разрешённые форматы для вебхука",
     )
     convert_extensions: tuple[str, ...] = Field(
-        default=(".docx", ".doc", ".xlsx", ".xls"),
+        default=(
+            ".docx", ".doc", ".xlsx", ".xls",
+            ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp",
+        ),
         description="Форматы, которые конвертируются в PDF",
     )
     source_extensions: tuple[str, ...] = Field(
-        default=(".docx", ".doc", ".xlsx", ".xls"),
+        default=(
+            ".docx", ".doc", ".xlsx", ".xls",
+            ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp",
+        ),
         description="Форматы, которые сохраняются как исходники с версиями",
     )
 
@@ -135,6 +177,12 @@ class Settings(BaseSettings):
     morning_report_minute: int = Field(5)
     evening_report_hour: int = Field(18)
     evening_report_minute: int = Field(5)
+    scan_weekday_enabled: bool = Field(default=True)
+    scan_weekday_start_hour: int = Field(default=8)
+    scan_weekday_end_hour: int = Field(default=22)
+    scan_weekend_enabled: bool = Field(default=False)
+    scan_weekend_start_hour: int = Field(default=10)
+    scan_weekend_end_hour: int = Field(default=21)
 
     # ==================== Тексты Telegram ====================
     morning_report_header: str = "☀️ 1. В предыдущем дне было обнаружено следующее изменения:"
@@ -146,20 +194,35 @@ class Settings(BaseSettings):
     max_table_rows: int = Field(50)
     email_max_attachment_mb: int = Field(20)
 
-    # ==================== FastAPI ====================
+    # ==================== FastAPI / Web ====================
     api_host: str = Field("0.0.0.0")
     api_port: int = Field(8000)
     log_level: str = Field("INFO")
 
+    # ==================== REST core (Flask) ====================
+    rest_api_host: str = Field("127.0.0.1")
+    rest_api_port: int = Field(8001)
+    rest_api_url: str = Field("http://127.0.0.1:8001")
+    rest_api_public_url: str = Field("")
+    rest_api_token: str = Field("change-me")
+
+    # Optional REST login credentials. Empty values fall back to WEB_UI_USER/WEB_UI_PASSWORD.
+    rest_api_user: str = Field("")
+    rest_api_password: str = Field("")
+    rest_api_session_ttl_minutes: int = Field(480)
+
     # ==================== Email ====================
-    email_enabled: bool = Field(default=False)
-    smtp_host: str = Field(default="smtp.gmail.com")
-    smtp_port: int = Field(default=587)
-    smtp_user: str = Field(default="")
-    smtp_password: str = Field(default="")
-    email_from: str = Field(default="")
-    email_to: str = Field(default="")
+    email_enabled: bool = Field(default=True)
+    smtp_host: str = Field(default="smtp.yandex.ru")
+    smtp_port: int = Field(default=465)
+    smtp_user: str = Field(default="a.yukhovich@yandex.ru")
+    smtp_password: str = Field(default="faaevqanjnhfnrej")
+    email_from: str = Field(default="a.yukhovich@yandex.ru")
+    email_to: str = Field(default="a.yukhovich@gmail.com")
     email_subject_prefix: str = Field(default="[Seafile Bot]")
+    hourly_email_enabled: bool = Field(default=True)
+    hourly_email_interval_hours: int = Field(default=1)
+    site_url: str = Field(default="http://bsprogrammer01.tail518eb3.ts.net:8090/")
 
     # ==================== Web UI ====================
     web_ui_enabled: bool = Field(default=True)
@@ -177,15 +240,17 @@ class Settings(BaseSettings):
     # ============================================================
     # Валидаторы
     # ============================================================
-    @field_validator("seafile_url")
+    @field_validator("seafile_url", "site_url")
     @classmethod
     def _strip_trailing_slash(cls, v: str) -> str:
+        """Убирает завершающие слэши, чтобы URL не дублировал «//»."""
         return v.rstrip("/")
 
     @field_validator("allowed_extensions", "convert_extensions", "source_extensions",
                      mode="before")
     @classmethod
     def _normalize_ext(cls, v):
+        """Приводит расширения к нижнему регистру и формату «.ext»."""
         if isinstance(v, str):
             v = [x.strip() for x in v.split(",") if x.strip()]
         return tuple(
@@ -196,6 +261,7 @@ class Settings(BaseSettings):
     @field_validator("libreoffice_bin")
     @classmethod
     def _validate_libreoffice(cls, v: str) -> str:
+        """Проверяет путь к LibreOffice и при необходимости ищет его сам."""
         if not v:
             return _detect_libreoffice()
         p = Path(v)
@@ -213,6 +279,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_credentials(self):
+        """Требует токен, пару логин/пароль или сохранённый кэш токена."""
         has_token = bool(self.seafile_token)
         has_creds = bool(self.seafile_username and self.seafile_password)
         cache_path = self.seafile_token_cache_file
@@ -243,17 +310,27 @@ class Settings(BaseSettings):
         return shutil.which(self.libreoffice_bin) is not None
 
     def debug_print(self) -> None:
-        """Печать ключевых настроек (для отладки)."""
+        """Print key settings for diagnostics (ASCII only)."""
         print("=" * 70)
-        print("🔧 Настройки Seafile Bot")
+        print("Seafile Bot settings")
         print("=" * 70)
         print(f"  ENV_PATH               : {ENV_PATH}")
         print(f"  ENV_PATH exists        : {ENV_PATH.exists()}")
+        print(f"  CONFIG_PATH            : {CONFIG_PATH}")
+        print(f"  CONFIG_PATH exists     : {CONFIG_PATH.exists()}")
         print(f"  SEAFILE_URL            : {self.seafile_url}")
         print(f"  SEAFILE_USERNAME       : {self.seafile_username or '(not set)'}")
         print(f"  SEAFILE_TOKEN set      : {bool(self.seafile_token)}")
         print(f"  SEAFILE_PASSWORD set   : {bool(self.seafile_password)}")
         print(f"  BOT_TOKEN set          : {bool(self.bot_token)}")
+        print(f"  REST_API_URL           : {self.rest_api_url}")
+        print(f"  REST_API_HOST          : {self.rest_api_host}")
+        print(f"  REST_API_PORT          : {self.rest_api_port}")
+        print(f"  REST_API_TOKEN set     : {bool(self.rest_api_token)}")
+        print(f"  REST_API_USER          : {self.rest_api_user or '(fallback to WEB_UI_USER)'}")
+        print(f"  REST_API_PASSWORD set  : {bool(self.rest_api_password)}")
+        print(f"  REST_SESSION_TTL_MIN   : {self.rest_api_session_ttl_minutes}")
+        print(f"  API_HOST               : {self.api_host}")
         print(f"  API_PORT               : {self.api_port}")
         print(f"  INPUT_FOLDER           : {self.input_folder.resolve()}")
         print(f"  DOWNLOAD_DIR           : {self.download_dir.resolve()}")
@@ -267,8 +344,9 @@ class Settings(BaseSettings):
         print("=" * 70)
 
 
-# Единственный экземпляр на всё приложение
-settings = Settings()
+# Единственный экземпляр на процесс: остальные модули импортируют этот объект.
+# ensure_dirs() создаёт рабочие каталоги до старта REST, бота и worker-ов.
+settings = Settings(**CONFIG_DATA) if CONFIG_DATA else Settings()
 settings.ensure_dirs()
 
 
@@ -276,6 +354,8 @@ def resolve_local_path(path: str | Path | None) -> Path | None:
     """Возвращает абсолютный путь; относительные считаются от DOWNLOAD_DIR."""
     if not path:
         return None
+    # В БД старые записи могут содержать Windows-пути и префикс downloads/;
+    # нормализуем их, чтобы файл находился независимо от ОС.
     p = Path(str(path).replace("\\", "/"))
     if p.is_absolute():
         return p

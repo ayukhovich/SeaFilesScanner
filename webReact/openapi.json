@@ -1,0 +1,3695 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Seafiles Bot REST API",
+    "version": "1.0.0",
+    "description": "REST core for the Seafile bot and Flet web UI. Use POST /api/auth/login to obtain a session token, or send the static REST_API_TOKEN as a bearer token."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Login and session tokens"
+    },
+    {
+      "name": "Core",
+      "description": "Health, users, stats and files"
+    },
+    {
+      "name": "Sources",
+      "description": "Versioned source files"
+    },
+    {
+      "name": "Scans",
+      "description": "Scan history"
+    },
+    {
+      "name": "Scan worker",
+      "description": "Remote scan uploads"
+    },
+    {
+      "name": "Actions",
+      "description": "Email, reports, Seafile and import"
+    },
+    {
+      "name": "Settings",
+      "description": "Runtime scan and email settings"
+    },
+    {
+      "name": "Logs",
+      "description": "Email send log, settings change log and Telegram bot log"
+    }
+  ],
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log in and receive a short-lived bearer token",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "operationId": "login"
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Revoke the current session token",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "logout"
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Check the current token",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "me"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Service and configuration health",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getHealth"
+      }
+    },
+    "/api/tg-users": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "List Telegram users",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TgUserListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getTgUsers"
+      },
+      "post": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Add a Telegram user",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TgUserRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "addTgUser"
+      }
+    },
+    "/api/notifications/pending": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Processed/deleted files not acknowledged yet",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getNotificationsPending"
+      }
+    },
+    "/api/notifications/ack": {
+      "post": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Acknowledge processed/deleted notifications",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AckRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "ackNotifications"
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Statistics for a tab",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "query",
+            "required": false,
+            "description": "Tab name",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "processed",
+                "recent",
+                "deleted",
+                "sources"
+              ],
+              "default": "processed"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": false,
+            "description": "Folder filter",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getStats"
+      }
+    },
+    "/api/processed": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "List processed files",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 5000
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": false,
+            "description": "Folder filter",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getProcessed"
+      }
+    },
+    "/api/deleted": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "List deleted files",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 5000
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getDeleted"
+      }
+    },
+    "/api/processed/{file_id}": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Processed file with its source versions",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "Processed file ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getProcessedDetail"
+      }
+    },
+    "/api/processed/{file_id}/sources": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Source versions for a processed file",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "Processed file ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getProcessedSources"
+      }
+    },
+    "/api/processed/{file_id}/download": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Download the processed PDF",
+        "responses": {
+          "200": {
+            "description": "PDF file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "Processed file ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "downloadProcessed"
+      }
+    },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "Core"
+        ],
+        "summary": "Search processed files or source groups",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Search text",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tab",
+            "in": "query",
+            "required": false,
+            "description": "Search scope",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "processed",
+                "sources"
+              ],
+              "default": "processed"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 5000
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "search"
+      }
+    },
+    "/api/sources": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "List source groups with versions",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Sort order",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "folder",
+                "versions",
+                "date",
+                "size"
+              ],
+              "default": "name"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": false,
+            "description": "Folder filter",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSources"
+      }
+    },
+    "/api/sources/{source_id}": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Source version details",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "description": "Source version ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSource"
+      }
+    },
+    "/api/sources/{source_id}/versions": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "All versions for a source path",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "description": "Source version ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSourceVersions"
+      }
+    },
+    "/api/sources/{source_id}/pdf-exists": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Check whether a converted PDF exists",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "description": "Source version ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSourcePdfExists"
+      }
+    },
+    "/api/sources/{source_id}/download": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Download the source file",
+        "responses": {
+          "200": {
+            "description": "File download",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "description": "Source version ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "downloadSource"
+      }
+    },
+    "/api/sources/{source_id}/pdf": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Download the converted PDF for a source version",
+        "responses": {
+          "200": {
+            "description": "PDF file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "description": "Source version ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "downloadSourcePdf"
+      }
+    },
+    "/api/scans/status": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Current scan status, schedule and worker state",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanStatus"
+      }
+    },
+    "/api/scans/force": {
+      "post": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Request an out-of-schedule scan run",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForceScanResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "forceScan"
+      }
+    },
+    "/api/scans/force/clear": {
+      "post": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Clear a forced scan request after the worker starts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "clearForceScan"
+      }
+    },
+    "/api/scans/days": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "List scan days",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanDays"
+      }
+    },
+    "/api/scans/days/{day}": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Scan day summary, runs and files",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "description": "Day in YYYY-MM-DD format",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "run_limit",
+            "in": "query",
+            "required": false,
+            "description": "Runs page size",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "run_offset",
+            "in": "query",
+            "required": false,
+            "description": "Runs offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "file_limit",
+            "in": "query",
+            "required": false,
+            "description": "Files page size",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "file_offset",
+            "in": "query",
+            "required": false,
+            "description": "Files offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated file status filter (e.g. added,changed)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Substring search in file name or path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "required": false,
+            "description": "File sort column",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "run_id",
+                "started_at",
+                "original_name",
+                "action",
+                "status"
+              ]
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "description": "File sort direction",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanDay"
+      }
+    },
+    "/api/scans/days/{day}/runs": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Scan runs for a day with new, changed and converted file lists",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "description": "Day in YYYY-MM-DD format",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Runs page size",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Runs offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "file_limit",
+            "in": "query",
+            "required": false,
+            "description": "Max files per run per category",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanDayRuns"
+      }
+    },
+    "/api/scans/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Scan run with files",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "description": "Scan run ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "file_limit",
+            "in": "query",
+            "required": false,
+            "description": "Files page size",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "file_offset",
+            "in": "query",
+            "required": false,
+            "description": "Files offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanRun"
+      }
+    },
+    "/api/scans/runs/{run_id}/files": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Files for a scan run",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "description": "Scan run ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanRunFiles"
+      }
+    },
+    "/api/scans/files/{file_id}": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Scan file details",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "Scan file ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanFile"
+      }
+    },
+    "/api/scans/files/{file_id}/open": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Resolve a scan file to a PDF or source download",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "Scan file ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "openScanFile"
+      }
+    },
+    "/api/scans/files/{file_id}/pdf": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Download the PDF for a scan file",
+        "responses": {
+          "200": {
+            "description": "PDF file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "Scan file ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "downloadScanFilePdf"
+      }
+    },
+    "/api/scans/files/{file_id}/versions": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "summary": "Source versions for a scan file",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "Scan file ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanFileVersions"
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Get runtime scan, email and bot settings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getAppSettings"
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Update runtime settings without restarting workers or bot",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppSettings"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "updateAppSettings"
+      }
+    },
+    "/api/settings/scan-decision": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Ask whether a scan should run now",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanDecision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "description": "Optional ISO datetime to evaluate",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getScanDecision"
+      }
+    },
+    "/api/email-templates": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Get email subject and body templates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTemplates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getEmailTemplates"
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Update email subject and body templates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTemplates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailTemplates"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "updateEmailTemplates"
+      }
+    },
+    "/api/logs/email": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "List email send attempts (sent, failed and skipped)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailLogResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter by status: sent, failed or skipped",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "description": "Filter by reason: hourly_report, daily_report, ...",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mail_type",
+            "in": "query",
+            "required": false,
+            "description": "Filter by type: planned or unscheduled",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getEmailLogs"
+      }
+    },
+    "/api/logs/settings": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "List runtime settings and email template changes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsChangeLogResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Filter by scope: settings or email-templates",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSettingsLogs"
+      }
+    },
+    "/api/logs/bot": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "List Telegram bot actions, reports and errors",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotLogResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Offset",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter by status: ok, error or info",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "description": "Filter by action: start, cmd_*, search, report_*",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chat_id",
+            "in": "query",
+            "required": false,
+            "description": "Filter by Telegram chat id",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getBotLogs"
+      },
+      "post": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "Add a Telegram bot action to the log",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotLogRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "addBotLog"
+      }
+    },
+    "/api/email/processed/{file_id}": {
+      "post": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Email a processed PDF and its source",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "description": "Processed file ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "emailProcessed"
+      }
+    },
+    "/api/email/source/{source_id}": {
+      "post": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Email one source version",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "description": "Source version ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "emailSource"
+      }
+    },
+    "/api/email/source/{source_id}/all": {
+      "post": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Email all versions of a source",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "description": "Source version ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "emailSourceAll"
+      }
+    },
+    "/api/reports/periodic": {
+      "get": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Periodic report HTML",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HtmlResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getReportPeriodic"
+      }
+    },
+    "/api/reports/morning": {
+      "get": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Morning report HTML",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HtmlResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getReportMorning"
+      }
+    },
+    "/api/reports/evening": {
+      "get": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Evening report HTML",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HtmlResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getReportEvening"
+      }
+    },
+    "/api/reports/email-test": {
+      "post": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Send the daily email report now",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "sendReportEmailTest"
+      }
+    },
+    "/api/reports/hourly-email": {
+      "post": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Send the configured added/changed files email",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HourlyEmailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "sendReportHourlyEmail"
+      }
+    },
+    "/api/seafile/libraries": {
+      "get": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "List Seafile libraries",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSeafileLibraries"
+      }
+    },
+    "/api/seafile/libraries/{repo_id}/dir": {
+      "get": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "List a Seafile directory",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "description": "Seafile repository ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "description": "Directory path",
+            "schema": {
+              "type": "string",
+              "default": "/"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSeafileDir"
+      }
+    },
+    "/api/seafile/libraries/{repo_id}/history": {
+      "get": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "File history from Seafile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "description": "Seafile repository ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "File path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSeafileHistory"
+      }
+    },
+    "/api/seafile/download": {
+      "get": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Download a file from Seafile",
+        "responses": {
+          "200": {
+            "description": "File download",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "repo_id",
+            "in": "query",
+            "required": true,
+            "description": "Seafile repository ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "File path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commit_id",
+            "in": "query",
+            "required": false,
+            "description": "Optional commit ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "downloadSeafileFile"
+      }
+    },
+    "/api/import/run": {
+      "post": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Run a batch import now",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "runImport"
+      }
+    },
+    "/api/import/stats": {
+      "get": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Recent batch import results",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getImportStats"
+      }
+    },
+    "/api/seafile/webhook": {
+      "post": {
+        "tags": [
+          "Actions"
+        ],
+        "summary": "Seafile webhook (also accepts ?token= for POST)",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "postSeafileWebhook"
+      }
+    },
+    "/api/scan/runs": {
+      "post": {
+        "tags": [
+          "Scan worker"
+        ],
+        "summary": "Start a remote scan run",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanRunResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanStartRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "startScanRun"
+      }
+    },
+    "/api/scan/runs/{run_id}/finish": {
+      "post": {
+        "tags": [
+          "Scan worker"
+        ],
+        "summary": "Finish a remote scan run",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "description": "Scan run ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanFinishRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "finishScanRun"
+      }
+    },
+    "/api/scan/runs/{run_id}/heartbeat": {
+      "post": {
+        "tags": [
+          "Scan worker"
+        ],
+        "summary": "Extend a running remote scan run (heartbeat)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "description": "Scan run ID",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "heartbeatScanRun"
+      }
+    },
+    "/api/scan/check": {
+      "post": {
+        "tags": [
+          "Scan worker"
+        ],
+        "summary": "Check whether a remote file changed",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanCheckResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanCheckRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "checkScan"
+      }
+    },
+    "/api/scan/submit": {
+      "post": {
+        "tags": [
+          "Scan worker"
+        ],
+        "summary": "Upload a scan result, PDF and source version",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanSubmitResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "run_id",
+                  "original_name",
+                  "relative_path",
+                  "sha256",
+                  "crc32",
+                  "source_size",
+                  "status"
+                ],
+                "properties": {
+                  "run_id": {
+                    "type": "integer"
+                  },
+                  "original_name": {
+                    "type": "string"
+                  },
+                  "relative_path": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": "string"
+                  },
+                  "crc32": {
+                    "type": "string"
+                  },
+                  "source_size": {
+                    "type": "integer"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "success",
+                      "copied",
+                      "skipped",
+                      "failed"
+                    ]
+                  },
+                  "duration_ms": {
+                    "type": "integer",
+                    "default": 0
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "file_created_at": {
+                    "type": "string"
+                  },
+                  "pdf": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "source": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "submitScan"
+      }
+    },
+    "/api/sources/diff/pdf": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Get visual PDF diff for two source versions",
+        "parameters": [
+          {
+            "name": "left",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Left source id"
+          },
+          {
+            "name": "right",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Right source id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "operationId": "getSourcePdfDiff"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "REST token"
+      },
+      "apiToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Token"
+      }
+    },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "example": 28800
+          }
+        }
+      },
+      "MeResponse": {
+        "type": "object",
+        "properties": {
+          "authenticated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OkResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ItemsResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {}
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "HtmlResponse": {
+        "type": "object",
+        "properties": {
+          "html": {
+            "type": "string"
+          }
+        }
+      },
+      "AppSettings": {
+        "type": "object",
+        "properties": {
+          "scan_interval_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "scan_weekday_enabled": {
+            "type": "boolean"
+          },
+          "scan_weekday_start_hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "scan_weekday_end_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "scan_weekend_enabled": {
+            "type": "boolean"
+          },
+          "scan_weekend_start_hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "scan_weekend_end_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "hourly_email_enabled": {
+            "type": "boolean"
+          },
+          "hourly_email_weekday_enabled": {
+            "type": "boolean"
+          },
+          "hourly_email_weekday_start_hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "hourly_email_weekday_end_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "hourly_email_weekday_interval_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "hourly_email_weekend_enabled": {
+            "type": "boolean"
+          },
+          "hourly_email_weekend_start_hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "hourly_email_weekend_end_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "hourly_email_weekend_interval_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "hourly_email_send_if_no_changes": {
+            "type": "boolean"
+          },
+          "hourly_email_attach_documents": {
+            "type": "boolean"
+          },
+          "bot_table_page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "bot_report_interval_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "bot_morning_report_hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "bot_morning_report_minute": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59
+          },
+          "bot_evening_report_hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "bot_evening_report_minute": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59
+          },
+          "site_url": {
+            "type": "string",
+            "example": "http://localhost:8090"
+          }
+        }
+      },
+      "ScanDecision": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "now": {
+            "type": "string"
+          },
+          "interval_minutes": {
+            "type": "integer"
+          },
+          "window": {
+            "type": "object"
+          },
+          "next_run_at": {
+            "type": "string"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "active_run_id": {
+            "type": "integer"
+          },
+          "force": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ScanStatus": {
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "active_run": {
+            "type": "object"
+          },
+          "active_run_id": {
+            "type": "integer"
+          },
+          "progress": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "processed": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer",
+                "nullable": true
+              },
+              "percent": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "last_run": {
+            "type": "object"
+          },
+          "last_scan_at": {
+            "type": "string"
+          },
+          "force_requested": {
+            "type": "boolean"
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "now": {
+            "type": "string"
+          },
+          "next_run_at": {
+            "type": "string"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "ForceScanResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "queued": {
+            "type": "boolean"
+          },
+          "running": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HourlyEmailResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "sent": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "EmailTemplates": {
+        "type": "object",
+        "properties": {
+          "email_hourly_subject": {
+            "type": "string"
+          },
+          "email_hourly_body": {
+            "type": "string"
+          },
+          "email_daily_subject": {
+            "type": "string"
+          },
+          "email_daily_body": {
+            "type": "string"
+          }
+        }
+      },
+      "EmailLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "failed",
+              "skipped"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "mail_type": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "unscheduled"
+            ]
+          },
+          "recipients": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "message_body": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "attachments": {
+            "type": "integer"
+          }
+        }
+      },
+      "EmailLogResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "mail_type": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmailLogEntry"
+            }
+          }
+        }
+      },
+      "SettingsChangeLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "string",
+            "description": "JSON object: key -> {old, new}"
+          }
+        }
+      },
+      "SettingsChangeLogResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingsChangeLogEntry"
+            }
+          }
+        }
+      },
+      "BotLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "chat_id": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error",
+              "info"
+            ]
+          },
+          "details": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "BotLogResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "chat_id": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BotLogEntry"
+            }
+          }
+        }
+      },
+      "BotLogRequest": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error",
+              "info"
+            ],
+            "default": "ok"
+          },
+          "chat_id": {
+            "type": "integer"
+          },
+          "details": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "TgUserEntry": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "integer"
+          },
+          "added_at": {
+            "type": "string"
+          }
+        }
+      },
+      "TgUserListResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TgUserEntry"
+            }
+          }
+        }
+      },
+      "TgUserRequest": {
+        "type": "object",
+        "required": [
+          "chat_id"
+        ],
+        "properties": {
+          "chat_id": {
+            "type": "integer"
+          }
+        }
+      },
+      "AckRequest": {
+        "type": "object",
+        "properties": {
+          "processed": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "ScanStartRequest": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "default": "remote"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Total files discovered by the worker"
+          }
+        }
+      },
+      "ScanFinishRequest": {
+        "type": "object",
+        "properties": {
+          "stats": {
+            "type": "object"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "ScanCheckRequest": {
+        "type": "object",
+        "required": [
+          "original_name",
+          "relative_path",
+          "sha256"
+        ],
+        "properties": {
+          "original_name": {
+            "type": "string"
+          },
+          "relative_path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "ScanCheckResponse": {
+        "type": "object",
+        "properties": {
+          "path_in_seafile": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "has_pdf": {
+            "type": "boolean"
+          },
+          "pdf_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_sha256": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ScanRunResponse": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "ScanSubmitResponse": {
+        "type": "object",
+        "properties": {
+          "path_in_seafile": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "pdf_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "version_num": {
+            "type": "integer",
+            "nullable": true
+          }
+        }
+      }
+    }
+  }
+}

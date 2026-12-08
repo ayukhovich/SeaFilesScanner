@@ -8,12 +8,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Stopping and removing all containers...
+echo Stopping all-in-one stack...
 docker compose down --remove-orphans
-if errorlevel 1 (
-    echo Stop failed.
-    exit /b 1
-)
+
+echo Stopping REST server stack...
+docker compose -f docker-compose.rest.yml down --remove-orphans
+
+echo Stopping worker stack...
+docker compose -f docker-compose.worker.yml down --remove-orphans
 
 echo All containers stopped and removed.
 exit /b 0

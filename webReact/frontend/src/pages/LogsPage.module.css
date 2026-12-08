@@ -1,0 +1,54 @@
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.statusSent {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.statusFailed {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.statusSkipped {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.colDate,
+.colReason,
+.colSettingsDate {
+  width: 11rem;
+}
+
+.colStatus {
+  width: 8rem;
+}
+
+.colType {
+  width: 9rem;
+}
+
+.colScope,
+.colSource {
+  width: 10rem;
+}
+
+.dialog {
+  width: min(720px, 90vw);
+}
+
+.preWrap {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dialogLabel {
+  font-size: 0.85rem;
+}
+
+.errorText {
+  color: #b91c1c;
+}

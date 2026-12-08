@@ -1,0 +1,25 @@
+.dialog {
+  width: min(1000px, 95vw);
+}
+
+.checkbox {
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+
+.colDiff {
+  width: 4rem;
+}
+
+.colId {
+  width: 5rem;
+}
+
+.colVersion {
+  width: 6rem;
+}
+
+.colSize {
+  width: 8rem;
+}

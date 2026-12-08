@@ -1,0 +1,36 @@
+FROM node:20-alpine AS frontend
+WORKDIR /frontend
+COPY jira_web/frontend/package.json ./
+RUN npm install --no-audit --no-fund
+COPY jira_web/frontend/ ./
+RUN npm run build
+
+FROM python:3.12-slim AS base
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    TZ=Europe/Minsk
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 \
+        libcairo2 \
+        libgdk-pixbuf-2.0-0 \
+        libffi8 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+RUN touch /app/.env && mkdir -p /data/jira/pdfs /logs/jira
+
+FROM base AS rest
+EXPOSE 8101
+CMD ["python", "run_jira_rest.py"]
+
+FROM base AS web
+COPY --from=frontend /frontend/dist /app/jira_web/frontend/dist
+EXPOSE 8100
+CMD ["python", "run_jira_web.py"]
+
+FROM base AS scan
+CMD ["python", "run_jira_scan_once.py"]
